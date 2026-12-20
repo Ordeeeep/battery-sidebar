@@ -11,6 +11,7 @@ Um aplicativo leve e nativo em Python + PySide6 que exibe o nível de bateria de
 - **Alertas de bateria baixa:** notificação nativa do Windows quando algum periférico atinge **15% ou menos** (sem repetir até que seja recarregado).
 - **Atualização em segundo plano:** coleta os dados automaticamente a cada 30 segundos em thread separada, sem travar a interface.
 - **Iniciar com o Windows:** ativação com 1 clique pelo botão `★` no painel ou pelo menu de contexto do ícone.
+- **Gerenciamento de controles Xbox Bluetooth:** desabilite e reabilite um controle específico sem remover seu pareamento, diretamente pelo painel ou menu da bandeja (requer autorização do Windows).
 - **Instância única:** abrir o aplicativo novamente apenas exibe o painel já em execução, sem duplicar ícones na bandeja.
 
 ---
@@ -59,6 +60,31 @@ Você pode iniciar diretamente usando o script VBScript incluso ([start_tray.vbs
 
 ---
 
+## 🎮 Gerenciar conexão do controle Xbox (experimental)
+
+1. Clique em **Xbox** no painel de bateria ou em **Gerenciar controles Xbox** no menu de contexto da bandeja.
+2. Atualize o inventário e selecione o controle pelo nome, transporte e endereço.
+3. Escolha **Desconectar (desativar)** e confirme a autorização do Windows (UAC).
+4. Para voltar a jogar, abra o mesmo painel, selecione o dispositivo desabilitado e clique em **Reconectar (reativar)**. Se necessário, ligue o controle novamente.
+
+O aplicativo usa os recursos nativos do Windows para desabilitar e reabilitar **somente o nó PnP raiz de um controle Xbox Bluetooth identificado individualmente**, via PnPUtil. Não desativa o adaptador Bluetooth, não remove o dispositivo, não desinstala drivers e não reinicia o Windows. O inventário inclui dispositivos desabilitados, mesmo quando não há bateria disponível para leitura.
+
+**Limitações:** esta é uma alternativa reversível ao desemparelhamento, não um comando de desligamento do controle nem uma garantia de desconexão física do rádio Bluetooth. O estado exibido indica se o dispositivo está habilitado/desabilitado no Windows, não se o enlace Bluetooth está ativo. A compatibilidade depende do driver/firmware e de o Windows disponibilizar um nó raiz Bluetooth identificado como controle Xbox. O recurso não atua em USB ou no adaptador Xbox Wireless. Se o Windows recusar a operação, nenhum pareamento é removido.
+
+Se a reativação no painel não funcionar, abra o **Gerenciador de Dispositivos** do Windows, localize o controle Xbox na categoria Bluetooth (exiba dispositivos ocultos se necessário), confira o identificador da instância e escolha **Habilitar dispositivo**. Não é necessário escolher Remover dispositivo.
+
+Referência: [sintaxe dos comandos PnPUtil da Microsoft](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax).
+
+### Testes automatizados
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Os testes usam inventários simulados e não alteram dispositivos reais. O fluxo completo de desconexão/reativação precisa ser validado com um Xbox Bluetooth físico no Windows.
+
+---
+
 ## 🗂️ Estrutura do Projeto
 
 ```text
@@ -68,6 +94,7 @@ battery-sidebar/
 ├── requirements.txt             # Dependências (PySide6, hidapi)
 └── src/
     ├── models.py                # Modelo PeripheralBattery e inferência de categoria
+    ├── xbox_connection.py       # Inventário e controle reversível de Xbox Bluetooth
     ├── startup.py               # Integração com Registro do Windows (autostart)
     ├── providers/
     │   ├── base.py              # Interface BatteryProvider e agregador/deduplicador
@@ -77,6 +104,7 @@ battery-sidebar/
     └── ui/
         ├── icons.py             # Ícones vetoriais desenhados via QPainter
         ├── flyout.py            # Painel flutuante estilo Windows 11
+        ├── xbox_dialog.py       # Painel de gerenciamento de controles Xbox
         └── tray.py              # Controlador do System Tray, polling e notificações
 ```
 

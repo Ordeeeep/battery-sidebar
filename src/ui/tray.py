@@ -14,6 +14,7 @@ from src.providers import (
 from src.startup import is_autostart_enabled, set_autostart
 from src.ui.flyout import BatteryFlyout
 from src.ui.icons import create_tray_icon
+from src.ui.xbox_dialog import XboxDialog
 
 
 class _RefreshThread(QThread):
@@ -43,8 +44,11 @@ class BatteryTrayController(QObject):
         self._notified_low: set[str] = set()
         self._devices: list[PeripheralBattery] = []
 
+        self._xbox_dialog = XboxDialog()
+        self._xbox_dialog.state_changed.connect(self.refresh_now)
         self._flyout = BatteryFlyout()
         self._flyout.refresh_requested.connect(self.refresh_now)
+        self._flyout.xbox_requested.connect(self._show_xbox_dialog)
         self._flyout.autostart_toggled.connect(self._on_autostart_toggled)
 
         self._tray = QSystemTrayIcon(create_tray_icon(None), self)
@@ -71,6 +75,10 @@ class BatteryTrayController(QObject):
         refresh_action = QAction("Atualizar Agora", menu)
         refresh_action.triggered.connect(self.refresh_now)
         menu.addAction(refresh_action)
+
+        xbox_action = QAction("Gerenciar controles Xbox", menu)
+        xbox_action.triggered.connect(self._show_xbox_dialog)
+        menu.addAction(xbox_action)
 
         menu.addSeparator()
 
@@ -114,6 +122,10 @@ class BatteryTrayController(QObject):
     def show_flyout(self) -> None:
         self._flyout.show_near_tray()
 
+    def _show_xbox_dialog(self) -> None:
+        self._flyout.hide()
+        self._xbox_dialog.show_panel()
+
     def refresh_now(self) -> None:
         if self._worker is not None and self._worker.isRunning():
             return
@@ -154,6 +166,11 @@ class BatteryTrayController(QObject):
                 )
 
     def _quit(self) -> None:
+        if self._xbox_dialog.busy:
+            self._tray.showMessage("Battery Sidebar", "Aguarde a operação do controle Xbox terminar.")
+            self._xbox_dialog.show_panel()
+            return
+        self._xbox_dialog.close()
         self._timer.stop()
         if self._worker and self._worker.isRunning():
             self._worker.wait(1000)
