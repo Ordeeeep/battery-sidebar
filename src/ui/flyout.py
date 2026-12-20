@@ -104,6 +104,7 @@ class DeviceCard(QFrame):
 class BatteryFlyout(QWidget):
     refresh_requested = Signal()
     autostart_toggled = Signal(bool)
+    xbox_requested = Signal()
 
     def __init__(self) -> None:
         super().__init__(None)
@@ -113,7 +114,7 @@ class BatteryFlyout(QWidget):
             | Qt.WindowType.WindowStaysOnTopHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setFixedWidth(388)
+        self.setFixedWidth(430)
 
         self._autostart_enabled = False
         self._build_ui()
@@ -145,6 +146,14 @@ class BatteryFlyout(QWidget):
         self._subtitle.setObjectName("HeaderSub")
         title_col.addWidget(self._subtitle)
         header.addLayout(title_col, 1)
+
+        self._xbox_btn = QPushButton("Xbox")
+        self._xbox_btn.setObjectName("IconButton")
+        self._xbox_btn.setStyleSheet("font-size: 11px; font-weight: 600;")
+        self._xbox_btn.setToolTip("Gerenciar conexão de controles Xbox Bluetooth")
+        self._xbox_btn.setFixedSize(46, 32)
+        self._xbox_btn.clicked.connect(self.xbox_requested.emit)
+        header.addWidget(self._xbox_btn)
 
         self._refresh_btn = QPushButton("↻")
         self._refresh_btn.setObjectName("IconButton")
